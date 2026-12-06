@@ -1,2 +1,2 @@
 # Farmers4Dots
-Personal dotfiles for Serpantinum Shell and Niri
+Personal dotfiles for Dark Shadow Shell and Niri
