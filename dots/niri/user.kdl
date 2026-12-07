@@ -1,0 +1,36 @@
+// ─────────────────────────────────────────────────────────────────────────────
+//  Farmers4Dots: ajustes personales de niri
+//
+//  DarkShadowShell genera ~/.config/niri/config.kdl y carga este archivo DESPUÉS,
+//  así que lo que pongas aquí gana. Teclado, monitores, gaps y bordes los gestiona
+//  la shell desde Settings (SUPER + U): no los repitas aquí o los sliders dejarán
+//  de hacer efecto.
+// ─────────────────────────────────────────────────────────────────────────────
+
+// Historial del portapapeles (necesita cliphist y wl-clipboard).
+// Si SUPER + V ya te funciona con el historial de la shell, borra estas dos líneas.
+spawn-at-startup "bash" "-c" "wl-paste --type text --watch cliphist store"
+spawn-at-startup "bash" "-c" "wl-paste --type image --watch cliphist store"
+
+// Ventanas sin foco: bastante más transparentes
+window-rule {
+    match is-focused=false
+    opacity 0.75
+}
+
+// Excepciones: juegos y vídeo, sin transparencia
+window-rule {
+    match app-id=r#"^(gamescope|steam_app_.*|mpv)$"#
+    opacity 1.0
+}
+
+binds {
+    // Overview de niri
+    Mod+Backspace { toggle-overview; }
+
+    // Play/pausa con la barra espaciadora
+    Mod+Space { spawn "playerctl" "play-pause"; }
+
+    // Mover entre columnas con los botones laterales del ratón
+    Mod+MouseForward { focus-column-left; }
+    Mod+MouseBack    { focus-column-right; }
