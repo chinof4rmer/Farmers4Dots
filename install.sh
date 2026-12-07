@@ -202,10 +202,29 @@ install_shell() {
 }
 
 aur_helper() {
-  if   command -v paru >/dev/null 2>&1; then echo paru
-  elif command -v yay  >/dev/null 2>&1; then echo yay
-  elif ((DRY_RUN)); then echo paru   # solo para mostrar el comando en dry-run
+  if   command -v yay  >/dev/null 2>&1; then echo yay
+  elif command -v paru >/dev/null 2>&1; then echo paru
+  elif ((DRY_RUN)); then echo yay    # solo para mostrar el comando en dry-run
   fi
+}
+
+# DarkShadowShell y varios programas necesitan yay: si no está, lo instala.
+ensure_yay() {
+  command -v yay >/dev/null 2>&1 && return 0
+  info "yay no está instalado: lo instalo"
+  run sudo pacman -S --needed --noconfirm git base-devel || return 1
+
+  # En CachyOS suele estar en los repos; si no, se compila desde el AUR.
+  if ((DRY_RUN)) || pacman -Si yay >/dev/null 2>&1; then
+    run sudo pacman -S --needed --noconfirm yay && return 0
+    warn "Falló pacman con yay; lo compilo desde el AUR"
+  fi
+
+  local tmp
+  tmp=$(mktemp -d)
+  run git clone https://aur.archlinux.org/yay-bin.git "$tmp/yay-bin" || return 1
+  run env -C "$tmp/yay-bin" makepkg -si --noconfirm || return 1
+  rm -rf "$tmp"
 }
 
 # Instala un programa de PKG_TABLE: repos oficiales → AUR → Flatpak.
@@ -256,7 +275,16 @@ deploy_tree() {
 # ── Ejecución ────────────────────────────────────────────────────────────────
 run_install() {
   FAILED=()
-  local c name
+  local c name need_yay=0
+  for c in "${COMPONENTS[@]}"; do
+    [[ ${SEL[$c]:-0} == 1 ]] || continue
+    [[ $c == shell || -n ${PKG_NAME[$c]:-} ]] && need_yay=1
+  done
+  if ((need_yay)); then
+    echo
+    ensure_yay || warn "No he podido instalar yay; la shell y los programas del AUR pueden fallar"
+  fi
+
   for c in "${COMPONENTS[@]}"; do   # orden canónico
     [[ ${SEL[$c]:-0} == 1 ]] || continue
     echo
